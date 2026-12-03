@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>分账</title>
+  <meta name="description" content="和朋友一起记账、自动算出谁该转给谁多少钱" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="app" aria-live="polite">
+    <p class="loading">加载中…</p>
+  </main>
+
+  <template id="home-tpl">
+    <section class="home">
+      <h1>分账</h1>
+      <p class="sub">建一个账单，把链接发给朋友，大家一起记账，最后自动算出谁转给谁多少钱。</p>
+      <form id="new-bill" class="card stack">
+        <label for="bill-name">账单名称</label>
+        <input id="bill-name" name="name" maxlength="60" placeholder="比如：周末露营" required />
+        <button type="submit" class="primary">新建账单</button>
+      </form>
+      <div id="recent" class="card stack" hidden>
+        <h2>最近打开</h2>
+        <ul id="recent-list" class="plain-list"></ul>
+      </div>
+    </section>
+  </template>
+
+  <template id="bill-tpl">
+    <header class="bill-header">
+      <a href="./" class="back" aria-label="返回首页">‹</a>
+      <h1 id="bill-title"></h1>
+      <button id="share" type="button" class="ghost">复制链接</button>
+    </header>
+    <p id="demo-note" class="note" hidden>演示模式：数据不会保存，刷新就没了。</p>
+
+    <section class="card stack">
+      <h2>成员</h2>
+      <ul id="member-list" class="chips"></ul>
+      <form id="add-member" class="row">
+        <input name="name" maxlength="30" placeholder="输入名字" required aria-label="新成员名字" />
+        <button type="submit">添加</button>
+      </form>
+    </section>
+
+    <section class="card stack" id="expense-card">
+      <h2 id="expense-form-title">记一笔</h2>
+      <form id="expense-form" class="stack" novalidate>
+        <div class="row">
+          <input name="title" maxlength="60" placeholder="花在哪了，比如：晚饭" aria-label="账目名称" />
+          <input name="amount" inputmode="decimal" placeholder="金额" aria-label="金额" class="amount" />
+        </div>
+        <label for="payer">谁付的</label>
+        <select id="payer" name="payer"></select>
+        <div class="between">
+          <span class="label">哪些人分</span>
+          <span>
+            <button type="button" class="link" id="select-all">全选</button>
+            <button type="button" class="link" id="select-none">全不选</button>
+          </span>
+        </div>
+        <div id="participants" class="chips selectable"></div>
+        <p id="share-preview" class="hint"></p>
+        <div class="row">
+          <button type="submit" class="primary" id="save-expense">保存</button>
+          <button type="button" class="ghost" id="cancel-edit" hidden>取消编辑</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card stack">
+      <h2>结算</h2>
+      <ul id="transfers" class="plain-list"></ul>
+      <details>
+        <summary>每个人的净额</summary>
+        <ul id="balances" class="plain-list"></ul>
+      </details>
+    </section>
+
+    <section class="card stack">
+      <div class="between">
+        <h2>账目记录</h2>
+        <span id="total" class="hint"></span>
+      </div>
+      <ul id="expense-list" class="plain-list"></ul>
+    </section>
+  </template>
+
+  <div id="toast" role="status" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
