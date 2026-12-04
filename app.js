@@ -3,7 +3,6 @@ import { getRates } from "./rates.js";
 import {
   CURRENCIES,
   DEFAULT_CURRENCY,
-  splitEvenly,
   shareOf,
   computeBalancesByCurrency,
   balancesInCurrency,
@@ -115,7 +114,7 @@ async function route() {
   if (!myName()) return renderName();
   if (p.has("b")) return renderDetail(p.get("b"));
   if (p.has("new")) return renderNew();
-  return renderHome(p.get("tab") === "activities" ? "activities" : "home");
+  return renderHome();
 }
 
 // ================= 头像与名字 =================
@@ -214,8 +213,8 @@ function renderName() {
     h(
       "div",
       { class: "content" },
-      h("h1", {}, "先取个名字"),
-      h("label", { class: "field" }, h("span", { class: "field-label" }, "你的名字"), input),
+      h("h1", {}, "你的名字"),
+      input,
       h("div", { class: "spacer" }),
       btn,
     ),
@@ -262,7 +261,7 @@ function analyze({ bill, members, expenses }, meId, r) {
 
 // ================= 01 首页 / 活动 =================
 
-async function renderHome(tab) {
+async function renderHome() {
   document.title = "分账";
   const filter = local.get("homeFilter", "active");
   app.replaceChildren(h("div", { class: "screen" }, h("p", { class: "loading" }, "加载中…")));
@@ -352,7 +351,7 @@ async function renderHome(tab) {
       h("button", { type: "button", role: "tab", class: which === "active" ? "on" : "", "aria-selected": String(which === "active"), onclick: () => draw("active") }, "进行中"),
       h("button", { type: "button", role: "tab", class: which === "settled" ? "on" : "", "aria-selected": String(which === "settled"), onclick: () => draw("settled") }, "已结算"),
     );
-    list.className = tab === "activities" ? "card-list" : "card-scroll";
+    list.className = "card-scroll";
     list.replaceChildren(...(shown.length ? shown.map(card) : [h("div", { class: "empty", style: "flex:1" }, which === "settled" ? "还没有已结算的活动" : "还没有活动")]));
   }
   draw(filter);
@@ -360,27 +359,28 @@ async function renderHome(tab) {
   const screen = h(
     "div",
     { class: "screen" },
-    h("header", { class: "titlebar" }, h("h1", {}, tab === "activities" ? "活动" : "首页")),
+    h("header", { class: "titlebar" }, h("h1", {}, "首页")),
     h(
       "main",
-      { class: "content has-nav" },
-      tab === "home" ? debtCard : null,
+      { class: "content has-new-btn" },
+      debtCard,
       h("div", { class: "section-head" }, h("h2", { class: "big" }, "我的活动"), countEl),
       seg,
       list,
     ),
     h(
-      "nav",
-      { class: "bottom-nav" },
-      link({}, { class: `nav-item${tab === "home" ? " on" : ""}` }, h("img", { src: "assets/icon-home.png", alt: "" }), "首页"),
-      link({ new: "" }, { class: "fab", "aria-label": "新建活动" }, "+"),
-      link({ tab: "activities" }, { class: `nav-item${tab === "activities" ? " on" : ""}` }, h("img", { src: "assets/icon-activity.png", alt: "" }), "活动"),
+      "div",
+      { class: "new-area" },
+      link({ new: "" }, { class: "new-entry" }, h("span", { class: "fab", "aria-hidden": "true" }, "+"), h("span", { class: "new-label" }, "新建活动")),
     ),
   );
   app.replaceChildren(screen);
 }
 
 // ================= 07a 新建活动 =================
+
+// 刚创建的活动：进入详情页后自动弹出「添加成员」
+let justCreated = null;
 
 function renderNew() {
   document.title = "新建活动 · 分账";
@@ -400,6 +400,7 @@ function renderNew() {
         const me = await store.addMember(bill.id, myName());
         local.set(`me:${bill.id}`, me.id);
         rememberBill(bill.id);
+        justCreated = bill.id;
         go({ b: bill.id }, { replace: true });
       } catch (err) {
         btn.disabled = false;
@@ -532,7 +533,6 @@ async function renderDetail(billId) {
         { class: "titlebar" },
         link({}, { class: "icon-btn", "aria-label": "返回" }, "←"),
         h("h1", {}, "活动详情"),
-        h("button", { class: "currency-btn", type: "button", onclick: share, style: "font-family: var(--font-cn)" }, "分享链接"),
       ),
       h("main", { class: "content" }, parts),
       settled
@@ -674,27 +674,39 @@ async function renderDetail(billId) {
   }
 
   // ---------- 分享 ----------
-  async function share() {
+  async function copyLink() {
     const url = location.origin + urlFor({ b: billId });
     try {
-      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-        await navigator.share({ title: state.bill.name, text: `一起来记账：${state.bill.name}`, url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        toast("链接已复制，发给朋友就能一起记账");
-      }
-    } catch (err) {
-      if (err?.name !== "AbortError") prompt("复制这个链接发给朋友：", url);
+      await navigator.clipboard.writeText(url);
+      return true;
+    } catch {
+      // 浏览器不让写剪贴板时，退回到手动复制
+      prompt("复制这个链接发给朋友：", url);
+      return false;
     }
   }
 
-  // ---------- 10 添加成员 ----------
+  // ---------- 12 添加成员（选择方式）----------
   function openAddMember() {
+    const shareBtn = h("button", { class: "btn btn-primary", type: "button" }, "分享链接");
+    shareBtn.addEventListener("click", async () => {
+      if (await copyLink()) shareBtn.textContent = "✓ 链接已复制";
+    });
+    openSheet(
+      h("h2", { class: "sheet-title-center" }, "添加成员"),
+      shareBtn,
+      h("button", { class: "btn", type: "button", onclick: openManualAdd }, "手动添加"),
+      h("button", { class: "text-btn center", type: "button", onclick: closeOverlay }, "取消"),
+    );
+  }
+
+  // ---------- 10 手动添加 ----------
+  function openManualAdd() {
     const input = h("input", { class: "input", maxlength: 30, placeholder: "输入名字", "aria-label": "名字" });
     const btn = h("button", { class: "btn btn-primary", type: "submit", disabled: true }, "添加");
     input.addEventListener("input", () => (btn.disabled = !input.value.trim()));
     openSheet(
-      sheetHead("添加成员"),
+      sheetHead("手动添加"),
       h(
         "form",
         { style: "display:contents", onsubmit: async (e) => {
@@ -737,7 +749,6 @@ async function renderDetail(billId) {
     );
     payer.value = state.meId || ordered[0]?.id || "";
     const chips = h("div", { class: "chips" });
-    const preview = h("p", { class: "hint-green" });
     const submit = h("button", { class: "btn btn-primary", type: "submit" }, "添加这笔账");
 
     function drawChips() {
@@ -748,7 +759,6 @@ async function renderDetail(billId) {
             { type: "button", class: `check-chip${selected.has(m.id) ? " on" : ""}`, "aria-pressed": String(selected.has(m.id)), onclick: () => {
               selected.has(m.id) ? selected.delete(m.id) : selected.add(m.id);
               drawChips();
-              drawPreview();
             } },
             h("span", { class: "box" }),
             m.id === state.meId ? "你" : m.name,
@@ -756,17 +766,7 @@ async function renderDetail(billId) {
         ),
       );
     }
-    function drawPreview() {
-      const amount = parseAmount(amountInput.value, currency);
-      const n = selected.size;
-      if (!amount || !n) return void (preview.textContent = n ? "" : "至少选一个人");
-      const shares = splitEvenly(amount, n);
-      const even = shares.every((s) => s === shares[0]);
-      preview.textContent = `均分 · 每人 ${even ? "" : "约 "}${formatMoney(shares[n - 1], currency)}`;
-    }
-    amountInput.addEventListener("input", drawPreview);
     drawChips();
-    drawPreview();
 
     openSheet(
       sheetHead("记一笔"),
@@ -800,7 +800,7 @@ async function renderDetail(billId) {
         ),
         h("label", { class: "field" }, h("span", { class: "field-label" }, "花在什么上"), titleInput),
         h("label", { class: "field" }, h("span", { class: "field-label" }, "谁垫付的"), h("div", { class: "select-wrap" }, payer)),
-        h("div", { class: "field", style: "gap:8px" }, h("span", { class: "field-label" }, "谁需要分摊"), chips, preview),
+        h("div", { class: "field", style: "gap:8px" }, h("span", { class: "field-label" }, "谁需要分摊"), chips),
         submit,
       ),
     );
@@ -859,6 +859,10 @@ async function renderDetail(billId) {
 
   state.display = local.get(`display:${billId}`, null);
   draw();
+  if (justCreated === billId) {
+    justCreated = null;
+    openAddMember();
+  }
 
   // 别人改了数据就自动刷新（弹层打开时先不刷新，避免打断输入）
   let timer;
