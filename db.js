@@ -7,22 +7,32 @@
 
 import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
 
+const fromBill = (r) =>
+  r && {
+    id: r.id,
+    name: r.name,
+    status: r.status || "active",
+    settledAt: r.settled_at || null,
+    settlement: r.settlement || null,
+    createdAt: r.created_at,
+  };
 const fromMember = (r) => ({ id: r.id, billId: r.bill_id, name: r.name, createdAt: r.created_at });
 const fromExpense = (r) => ({
   id: r.id,
   billId: r.bill_id,
   title: r.title,
   amountCents: Number(r.amount_cents),
+  currency: r.currency || "USD",
   payerId: r.payer_id,
   participantIds: r.participant_ids || [],
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
+const byCreated = (a, b) => String(a.createdAt).localeCompare(String(b.createdAt));
 
 async function supabaseStore() {
   const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
   const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
-
   const check = ({ data, error }) => {
     if (error) throw new Error(error.message);
     return data;
@@ -31,29 +41,43 @@ async function supabaseStore() {
   return {
     mode: "live",
     async createBill(name) {
-      return check(await sb.from("bills").insert({ name }).select().single());
+      return fromBill(check(await sb.from("bills").insert({ name }).select().single()));
     },
     async getBill(id) {
-      return check(await sb.from("bills").select().eq("id", id).maybeSingle());
+      return fromBill(check(await sb.from("bills").select().eq("id", id).maybeSingle()));
     },
-    async renameBill(id, name) {
-      check(await sb.from("bills").update({ name }).eq("id", id));
+    async listBills(ids) {
+      if (!ids.length) return [];
+      const [bills, members, expenses] = await Promise.all([
+        sb.from("bills").select().in("id", ids).then(check),
+        sb.from("members").select().in("bill_id", ids).then(check),
+        sb.from("expenses").select().in("bill_id", ids).then(check),
+      ]);
+      return bills.map((b) => ({
+        bill: fromBill(b),
+        members: members.filter((m) => m.bill_id === b.id).map(fromMember).sort(byCreated),
+        expenses: expenses.filter((e) => e.bill_id === b.id).map(fromExpense).sort(byCreated),
+      }));
+    },
+    async saveSettlement(billId, settlement) {
+      check(
+        await sb
+          .from("bills")
+          .update({ status: "settled", settled_at: new Date().toISOString(), settlement })
+          .eq("id", billId),
+      );
+    },
+    async updateSettlement(billId, settlement) {
+      check(await sb.from("bills").update({ settlement }).eq("id", billId));
     },
     async listMembers(billId) {
-      const rows = check(await sb.from("members").select().eq("bill_id", billId).order("created_at"));
-      return rows.map(fromMember);
+      return check(await sb.from("members").select().eq("bill_id", billId).order("created_at")).map(fromMember);
     },
     async addMember(billId, name) {
       return fromMember(check(await sb.from("members").insert({ bill_id: billId, name }).select().single()));
     },
-    async deleteMember(id) {
-      check(await sb.from("members").delete().eq("id", id));
-    },
     async listExpenses(billId) {
-      const rows = check(
-        await sb.from("expenses").select().eq("bill_id", billId).order("created_at", { ascending: false }),
-      );
-      return rows.map(fromExpense);
+      return check(await sb.from("expenses").select().eq("bill_id", billId).order("created_at")).map(fromExpense);
     },
     async addExpense(e) {
       check(
@@ -61,6 +85,7 @@ async function supabaseStore() {
           bill_id: e.billId,
           title: e.title,
           amount_cents: e.amountCents,
+          currency: e.currency,
           payer_id: e.payerId,
           participant_ids: e.participantIds,
         }),
@@ -73,6 +98,7 @@ async function supabaseStore() {
           .update({
             title: e.title,
             amount_cents: e.amountCents,
+            currency: e.currency,
             payer_id: e.payerId,
             participant_ids: e.participantIds,
             updated_at: new Date().toISOString(),
@@ -86,11 +112,11 @@ async function supabaseStore() {
     subscribe(billId, onChange) {
       const channel = sb
         .channel(`bill-${billId}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "bills", filter: `id=eq.${billId}` }, onChange)
         .on("postgres_changes", { event: "*", schema: "public", table: "members", filter: `bill_id=eq.${billId}` }, onChange)
         .on("postgres_changes", { event: "*", schema: "public", table: "expenses", filter: `bill_id=eq.${billId}` }, onChange)
         // 删除事件不带 bill_id，单独监听后由页面自己重新拉取
         .on("postgres_changes", { event: "DELETE", schema: "public", table: "expenses" }, onChange)
-        .on("postgres_changes", { event: "DELETE", schema: "public", table: "members" }, onChange)
         .subscribe();
       return () => sb.removeChannel(channel);
     },
@@ -103,45 +129,55 @@ function demoStore() {
   const state = { bills: [], members: [], expenses: [] };
   const listeners = new Set();
   const changed = () => listeners.forEach((fn) => fn());
+  const clone = (x) => (x ? structuredClone(x) : x);
 
   return {
     mode: "demo",
     async createBill(name) {
-      const bill = { id: uid(), name, created_at: now() };
+      const bill = { id: uid(), name, status: "active", settledAt: null, settlement: null, createdAt: now() };
       state.bills.push(bill);
-      return bill;
+      return clone(bill);
     },
     async getBill(id) {
-      return state.bills.find((b) => b.id === id) || null;
+      return clone(state.bills.find((b) => b.id === id) || null);
     },
-    async renameBill(id, name) {
-      const b = state.bills.find((x) => x.id === id);
-      if (b) b.name = name;
+    async listBills(ids) {
+      return state.bills
+        .filter((b) => ids.includes(b.id))
+        .map((b) => ({
+          bill: clone(b),
+          members: clone(state.members.filter((m) => m.billId === b.id)),
+          expenses: clone(state.expenses.filter((e) => e.billId === b.id)),
+        }));
+    },
+    async saveSettlement(billId, settlement) {
+      const b = state.bills.find((x) => x.id === billId);
+      Object.assign(b, { status: "settled", settledAt: now(), settlement: clone(settlement) });
+      changed();
+    },
+    async updateSettlement(billId, settlement) {
+      state.bills.find((x) => x.id === billId).settlement = clone(settlement);
       changed();
     },
     async listMembers(billId) {
-      return state.members.filter((m) => m.billId === billId);
+      return clone(state.members.filter((m) => m.billId === billId));
     },
     async addMember(billId, name) {
       const m = { id: uid(), billId, name, createdAt: now() };
       state.members.push(m);
       changed();
-      return m;
-    },
-    async deleteMember(id) {
-      state.members = state.members.filter((m) => m.id !== id);
-      changed();
+      return clone(m);
     },
     async listExpenses(billId) {
-      return state.expenses.filter((e) => e.billId === billId).slice().reverse();
+      return clone(state.expenses.filter((e) => e.billId === billId));
     },
     async addExpense(e) {
-      state.expenses.push({ ...e, id: uid(), createdAt: now(), updatedAt: now() });
+      state.expenses.push({ ...clone(e), id: uid(), createdAt: now(), updatedAt: now() });
       changed();
     },
     async updateExpense(id, e) {
       const i = state.expenses.findIndex((x) => x.id === id);
-      if (i >= 0) state.expenses[i] = { ...state.expenses[i], ...e, updatedAt: now() };
+      if (i >= 0) state.expenses[i] = { ...state.expenses[i], ...clone(e), updatedAt: now() };
       changed();
     },
     async deleteExpense(id) {

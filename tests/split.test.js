@@ -124,3 +124,56 @@ test("金额显示", () => {
   assert.equal(formatCents(7), "0.07");
   assert.equal(formatCents(-2000), "-20.00");
 });
+
+import {
+  parseAmount,
+  formatMoney,
+  formatMulti,
+  convert,
+  computeBalancesByCurrency,
+  balancesInCurrency,
+  shareOf,
+} from "../split.js";
+
+test("各货币的输入与显示", () => {
+  assert.equal(parseAmount("42000", "KRW"), 42000);
+  assert.equal(parseAmount("42000.5", "KRW"), null);
+  assert.equal(parseAmount("¥12.3", "CNY"), 1230);
+  assert.equal(formatMoney(4200000, "USD"), "$42,000.00");
+  assert.equal(formatMoney(42000, "KRW"), "₩42,000");
+  assert.equal(formatMoney(56800, "CNY"), "¥568.00");
+});
+
+test("多货币合计显示", () => {
+  assert.equal(formatMulti(new Map([["USD", 36000], ["KRW", 42000]])), "$360.00 + ₩42,000");
+  assert.equal(formatMulti(new Map()), "$0.00");
+});
+
+test("换算", () => {
+  const rates = { USD: 1, CNY: 7.1, KRW: 1400 };
+  assert.equal(convert(8000, "USD", "CNY", rates), 56800);
+  assert.equal(convert(140000, "KRW", "USD", rates), 10000);
+  assert.equal(convert(500, "USD", "USD", rates), 500);
+});
+
+test("多货币账目：先按货币分开，再统一换算，总和为 0", () => {
+  const rates = { USD: 1, CNY: 7.1, KRW: 1400 };
+  const people = ["me", "lin", "zhe"].map((id) => ({ id, name: id }));
+  const expenses = [
+    { id: "1", amountCents: 42000, currency: "KRW", payerId: "me", participantIds: ["me", "lin", "zhe"] },
+    { id: "2", amountCents: 12000, currency: "USD", payerId: "lin", participantIds: ["me", "lin", "zhe"] },
+    { id: "3", amountCents: 24000, currency: "USD", payerId: "lin", participantIds: ["me", "lin", "zhe"] },
+  ];
+  const { byCurrency } = computeBalancesByCurrency(people, expenses);
+  assert.equal(byCurrency.get("KRW").get("me"), 28000);
+  assert.equal(byCurrency.get("USD").get("lin"), 24000);
+  const usd = balancesInCurrency(byCurrency, people, "USD", rates);
+  let s = 0;
+  for (const v of usd.values()) s += v;
+  assert.equal(s, 0);
+  assert.equal(usd.get("me"), 2000 - 12000);
+  const transfers = settle(usd);
+  for (const v of applyTransfers(usd, transfers).values()) assert.equal(v, 0);
+  assert.equal(shareOf(expenses[0], "lin"), 14000);
+  assert.equal(shareOf(expenses[0], "nobody"), 0);
+});
