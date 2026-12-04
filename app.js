@@ -2,7 +2,6 @@ import { openStore } from "./db.js";
 import { getRates } from "./rates.js";
 import {
   CURRENCIES,
-  CURRENCY_CODES,
   DEFAULT_CURRENCY,
   splitEvenly,
   shareOf,
@@ -14,6 +13,9 @@ import {
   formatMoney,
   formatMulti,
 } from "./split.js";
+
+// 这次的 HTML 版本：账都用美元记，结算后可以换成人民币显示
+const DISPLAY_CURRENCIES = ["USD", "CNY"];
 
 const isDemo = new URLSearchParams(location.search).has("demo");
 const app = document.getElementById("app");
@@ -562,10 +564,12 @@ async function renderDetail(billId) {
       h("p", { class: "sub12" }, e.participantIds.includes(state.meId) ? `你分摊 ${formatMoney(myShare, e.currency)}` : "你不分摊"),
     );
     if (settled) return h("div", { class: "expense-row sunk" }, left, right);
+    // 账目不提供编辑：记错了就删掉重新记（删除前有确认弹窗）
     return h(
       "div",
       { class: "expense-row" },
-      h("button", { class: "open", type: "button", "aria-label": `修改 ${e.title}`, onclick: () => openExpense(e) }, left, right),
+      left,
+      right,
       h("button", { class: "del-btn", type: "button", "aria-label": `删除 ${e.title}`, onclick: () => confirmDelete(e) }, "×"),
     );
   }
@@ -594,7 +598,7 @@ async function renderDetail(billId) {
         ? h(
             "div",
             { class: "currency-list" },
-            CURRENCY_CODES.map((c) =>
+            DISPLAY_CURRENCIES.map((c) =>
               h(
                 "button",
                 { type: "button", class: c === disp ? "on" : "", onclick: () => {
@@ -716,60 +720,25 @@ async function renderDetail(billId) {
     input.focus();
   }
 
-  // ---------- 04 记一笔 / 修改 ----------
-  function openExpense(existing) {
+  // ---------- 04 记一笔 ----------
+  // 这次的 HTML 版本所有账都用美元记；只有结算后的页面可以换成人民币显示
+  function openExpense() {
     const { members } = state;
-    // 默认货币：修改时用原来的；新记一笔用这个活动最近一笔的货币；都没有就用美元
-    let currency = existing?.currency || state.expenses[0]?.currency || DEFAULT_CURRENCY;
-    let showList = false;
-    let selected = new Set(existing ? existing.participantIds : members.map((m) => m.id));
+    const currency = "USD";
+    const selected = new Set(members.map((m) => m.id));
 
-    const amountInput = h("input", {
-      inputmode: "decimal",
-      placeholder: "0.00",
-      "aria-label": "金额",
-      value: existing ? formatMoney(existing.amountCents, existing.currency).replace(/[^\d.]/g, "") : null,
-    });
-    const curBtn = h("button", { class: "currency-btn", type: "button", "aria-label": "选择货币" });
-    const curList = h("div", { class: "currency-list", hidden: true });
-    const titleInput = h("input", { class: "input", maxlength: 60, placeholder: "比如：晚饭", "aria-label": "花在什么上", value: existing?.title });
+    const amountInput = h("input", { inputmode: "decimal", placeholder: "0.00", "aria-label": "金额（美元）" });
+    const titleInput = h("input", { class: "input", maxlength: 60, placeholder: "比如：晚饭", "aria-label": "花在什么上" });
     const ordered = [...members].sort((a, b) => (a.id === state.meId ? -1 : b.id === state.meId ? 1 : 0));
     const payer = h(
       "select",
       { class: "input", "aria-label": "谁垫付的" },
       ordered.map((m) => h("option", { value: m.id }, m.id === state.meId ? "你" : m.name)),
     );
-    payer.value = existing?.payerId || state.meId || ordered[0]?.id || "";
+    payer.value = state.meId || ordered[0]?.id || "";
     const chips = h("div", { class: "chips" });
     const preview = h("p", { class: "hint-green" });
-    const submit = h("button", { class: "btn btn-primary", type: "submit" }, existing ? "保存修改" : "添加这笔账");
-
-    function drawCurrency() {
-      curBtn.replaceChildren(currency, h("span", { class: "caret" }, "▾"));
-      curBtn.setAttribute("aria-expanded", String(showList));
-      curList.hidden = !showList;
-      curList.replaceChildren(
-        ...CURRENCY_CODES.map((c) =>
-          h(
-            "button",
-            { type: "button", class: c === currency ? "on" : "", onclick: () => {
-              currency = c;
-              showList = false;
-              drawCurrency();
-              drawPreview();
-              amountInput.focus();
-            } },
-            h("span", { class: "code" }, c),
-            h("span", { class: "cname" }, CURRENCIES[c].name),
-          ),
-        ),
-      );
-      amountInput.placeholder = CURRENCIES[currency].decimals ? "0.00" : "0";
-    }
-    curBtn.addEventListener("click", () => {
-      showList = !showList;
-      drawCurrency();
-    });
+    const submit = h("button", { class: "btn btn-primary", type: "submit" }, "添加这笔账");
 
     function drawChips() {
       chips.replaceChildren(
@@ -796,13 +765,11 @@ async function renderDetail(billId) {
       preview.textContent = `均分 · 每人 ${even ? "" : "约 "}${formatMoney(shares[n - 1], currency)}`;
     }
     amountInput.addEventListener("input", drawPreview);
-
-    drawCurrency();
     drawChips();
     drawPreview();
 
     openSheet(
-      sheetHead(existing ? "修改这笔账" : "记一笔"),
+      sheetHead("记一笔"),
       h(
         "form",
         { style: "display:contents", novalidate: true, onsubmit: async (ev) => {
@@ -810,18 +777,16 @@ async function renderDetail(billId) {
           const amountCents = parseAmount(amountInput.value, currency);
           const title = titleInput.value.trim();
           const participantIds = ordered.filter((m) => selected.has(m.id)).map((m) => m.id);
-          if (!amountCents) return toast(CURRENCIES[currency].decimals ? "金额要大于 0，最多两位小数" : "金额要是大于 0 的整数", "error");
+          if (!amountCents) return toast("金额要大于 0，最多两位小数", "error");
           if (!title) return toast("写一下花在什么上", "error");
           if (!payer.value) return toast("选一下谁垫付的", "error");
           if (!participantIds.length) return toast("至少选一个人来分摊", "error");
           submit.disabled = true;
           try {
-            const data = { billId, title, amountCents, currency, payerId: payer.value, participantIds };
-            if (existing) await store.updateExpense(existing.id, data);
-            else await store.addExpense(data);
+            await store.addExpense({ billId, title, amountCents, currency, payerId: payer.value, participantIds });
             closeOverlay();
             await refresh();
-            toast(existing ? "已修改" : "已记一笔");
+            toast("已记一笔");
           } catch (err) {
             submit.disabled = false;
             toast(`保存失败：${err.message}`, "error");
@@ -831,8 +796,7 @@ async function renderDetail(billId) {
           "div",
           { class: "field" },
           h("span", { class: "field-label" }, "金额"),
-          h("div", { class: "amount-box" }, amountInput, curBtn),
-          curList,
+          h("div", { class: "amount-box" }, h("span", { class: "num", style: "font-size:26px;margin-right:-9px" }, "$"), amountInput, h("span", { class: "currency-btn", style: "cursor:default" }, "USD")),
         ),
         h("label", { class: "field" }, h("span", { class: "field-label" }, "花在什么上"), titleInput),
         h("label", { class: "field" }, h("span", { class: "field-label" }, "谁垫付的"), h("div", { class: "select-wrap" }, payer)),
@@ -840,7 +804,7 @@ async function renderDetail(billId) {
         submit,
       ),
     );
-    if (!existing) amountInput.focus();
+    amountInput.focus();
   }
 
   // ---------- 11 删除确认 ----------
@@ -871,8 +835,8 @@ async function renderDetail(billId) {
         const { members, expenses } = state;
         const currencies = [...new Set(expenses.map((e) => e.currency))];
         const base = currencies.length === 1 ? currencies[0] : "USD";
-        // 多种货币时取最新汇率；只有一种货币时也存一份汇率，方便结算后切换显示货币
-        const fx = await getRates({ fresh: currencies.length > 1 });
+        // 结算这一刻取一次最新汇率并锁定，之后换货币显示都用这份汇率
+        const fx = await getRates({ fresh: true });
         const { byCurrency } = computeBalancesByCurrency(members, expenses);
         const balances = balancesInCurrency(byCurrency, members, base, fx.rates);
         const transfers = settle(balances).map((t) => ({ from: t.from, to: t.to, amount: t.amountCents, paid: false }));
