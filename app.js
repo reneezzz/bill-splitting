@@ -268,7 +268,7 @@ async function renderHome() {
   app.replaceChildren(h("div", { class: "screen" }, h("p", { class: "loading" }, "加载中…")));
 
   let items = [];
-  let r = { USD: 1, CNY: 7.1, KRW: 1400 };
+  let r = { USD: 1, CNY: 6.66, KRW: 1320 };
   try {
     const ids = local.get("bills", []);
     [items, r] = await Promise.all([store.listBills(ids), rates()]);

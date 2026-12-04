@@ -1,7 +1,8 @@
 // 汇率：1 美元等于多少其他货币。
 // 先从免费的公开接口取最新汇率，取不到就用缓存，再取不到就用下面的估计值。
 
-const FALLBACK = { USD: 1, CNY: 7.1, KRW: 1400 };
+// 两个接口都取不到时才用的估计值（2026-12-03 的实际汇率附近），页面上会标"估计值"
+const FALLBACK = { USD: 1, CNY: 6.66, KRW: 1320 };
 const CACHE_KEY = "bill-splitting:rates";
 const MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
