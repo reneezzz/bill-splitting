@@ -3,6 +3,7 @@ import { getRates } from "./rates.js";
 import {
   CURRENCIES,
   DEFAULT_CURRENCY,
+  splitEvenly,
   shareOf,
   computeBalancesByCurrency,
   balancesInCurrency,
@@ -737,7 +738,8 @@ async function renderDetail(billId) {
   function openExpense() {
     const { members } = state;
     const currency = "USD";
-    const selected = new Set(members.map((m) => m.id));
+    // 谁需要分摊：默认一个都不选，由用户自己点选
+    const selected = new Set();
 
     const amountInput = h("input", { inputmode: "decimal", placeholder: "0.00", "aria-label": "金额（美元）" });
     const titleInput = h("input", { class: "input", maxlength: 60, placeholder: "比如：晚饭", "aria-label": "花在什么上" });
@@ -749,6 +751,7 @@ async function renderDetail(billId) {
     );
     payer.value = state.meId || ordered[0]?.id || "";
     const chips = h("div", { class: "chips" });
+    const preview = h("p", { class: "hint-green" });
     const submit = h("button", { class: "btn btn-primary", type: "submit" }, "添加这笔账");
 
     function drawChips() {
@@ -759,6 +762,7 @@ async function renderDetail(billId) {
             { type: "button", class: `check-chip${selected.has(m.id) ? " on" : ""}`, "aria-pressed": String(selected.has(m.id)), onclick: () => {
               selected.has(m.id) ? selected.delete(m.id) : selected.add(m.id);
               drawChips();
+              drawPreview();
             } },
             h("span", { class: "box" }),
             m.id === state.meId ? "你" : m.name,
@@ -766,7 +770,20 @@ async function renderDetail(billId) {
         ),
       );
     }
+    // 选了人才显示「均分 · 每人 $X」；没选人时不能提交
+    function drawPreview() {
+      const n = selected.size;
+      submit.disabled = n === 0;
+      const amount = parseAmount(amountInput.value, currency);
+      preview.hidden = !(n && amount);
+      if (preview.hidden) return;
+      const shares = splitEvenly(amount, n);
+      const even = shares.every((x) => x === shares[0]);
+      preview.textContent = `均分 · 每人 ${even ? "" : "约 "}${formatMoney(shares[n - 1], currency)}`;
+    }
+    amountInput.addEventListener("input", drawPreview);
     drawChips();
+    drawPreview();
 
     openSheet(
       sheetHead("记一笔"),
@@ -800,7 +817,7 @@ async function renderDetail(billId) {
         ),
         h("label", { class: "field" }, h("span", { class: "field-label" }, "花在什么上"), titleInput),
         h("label", { class: "field" }, h("span", { class: "field-label" }, "谁垫付的"), h("div", { class: "select-wrap" }, payer)),
-        h("div", { class: "field", style: "gap:8px" }, h("span", { class: "field-label" }, "谁需要分摊"), chips),
+        h("div", { class: "field", style: "gap:8px" }, h("span", { class: "field-label" }, "谁需要分摊"), chips, preview),
         submit,
       ),
     );
