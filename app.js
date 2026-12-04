@@ -114,7 +114,12 @@ async function route() {
   const p = new URLSearchParams(location.search);
   if (!myName()) return renderName();
   if (p.has("b")) return renderDetail(p.get("b"));
-  if (p.has("new")) return renderNew();
+  if (p.has("new")) {
+    // 旧链接 ?new：回到首页并打开新建活动弹层
+    history.replaceState(null, "", urlFor({}));
+    await renderHome();
+    return openNewActivity();
+  }
   return renderHome();
 }
 
@@ -191,8 +196,8 @@ function openDialog({ title, text, confirmLabel, confirmClass = "btn-primary", c
 }
 document.addEventListener("keydown", (e) => e.key === "Escape" && closeOverlay());
 
-function sheetHead(title) {
-  return h("div", { class: "sheet-head" }, h("h2", {}, title), h("button", { class: "text-btn", type: "button", onclick: closeOverlay }, "取消"));
+function sheetHead(title, titleClass) {
+  return h("div", { class: "sheet-head" }, h("h2", { class: titleClass }, title), h("button", { class: "text-btn", type: "button", onclick: closeOverlay }, "取消"));
 }
 
 // ================= 00 设置名字 =================
@@ -372,47 +377,46 @@ async function renderHome() {
     h(
       "div",
       { class: "new-area" },
-      link({ new: "" }, { class: "new-entry" }, h("span", { class: "fab", "aria-hidden": "true" }, "+"), h("span", { class: "new-label" }, "新建活动")),
+      h("button", { class: "new-entry", type: "button", onclick: openNewActivity }, h("span", { class: "fab", "aria-hidden": "true" }, "+"), h("span", { class: "new-label" }, "新建活动")),
     ),
   );
   app.replaceChildren(screen);
 }
 
-// ================= 07a 新建活动 =================
+// ================= 07a 新建活动（弹层） =================
 
 // 刚创建的活动：进入详情页后自动弹出「添加成员」
 let justCreated = null;
 
-function renderNew() {
-  document.title = "新建活动 · 分账";
-  const input = h("input", { class: "input", maxlength: 60, placeholder: "比如：周末聚餐", "aria-label": "活动名称" });
+function openNewActivity() {
+  const input = h("input", { class: "input tall", maxlength: 60, placeholder: "活动名称", "aria-label": "活动名称" });
   const btn = h("button", { class: "btn btn-primary", type: "submit", disabled: true }, "创建活动");
   input.addEventListener("input", () => (btn.disabled = !input.value.trim()));
-
-  const form = h(
-    "form",
-    { class: "screen", onsubmit: async (e) => {
-      e.preventDefault();
-      const name = input.value.trim();
-      if (!name) return;
-      btn.disabled = true;
-      try {
-        const bill = await store.createBill(name);
-        const me = await store.addMember(bill.id, myName());
-        local.set(`me:${bill.id}`, me.id);
-        rememberBill(bill.id);
-        justCreated = bill.id;
-        go({ b: bill.id }, { replace: true });
-      } catch (err) {
-        btn.disabled = false;
-        toast(`创建失败：${err.message}`, "error");
-      }
-    } },
-    h("header", { class: "titlebar" }, link({}, { class: "icon-btn", "aria-label": "返回" }, "←"), h("h1", {}, "新建活动")),
-    h("main", { class: "content" }, h("label", { class: "field" }, h("span", { class: "field-label" }, "活动名称"), input)),
-    h("div", { class: "bottom-bar" }, btn),
+  openSheet(
+    sheetHead("新建活动", "sheet-title-20"),
+    h(
+      "form",
+      { style: "display:contents", onsubmit: async (e) => {
+        e.preventDefault();
+        const name = input.value.trim();
+        if (!name) return;
+        btn.disabled = true;
+        try {
+          const bill = await store.createBill(name);
+          const me = await store.addMember(bill.id, myName());
+          local.set(`me:${bill.id}`, me.id);
+          rememberBill(bill.id);
+          justCreated = bill.id;
+          go({ b: bill.id });
+        } catch (err) {
+          btn.disabled = false;
+          toast(`创建失败：${err.message}`, "error");
+        }
+      } },
+      input,
+      btn,
+    ),
   );
-  app.replaceChildren(form);
   input.focus();
 }
 
