@@ -385,9 +385,6 @@ async function renderHome() {
 
 // ================= 07a 新建活动（弹层） =================
 
-// 刚创建的活动：进入详情页后自动弹出「添加成员」
-let justCreated = null;
-
 function openNewActivity() {
   const input = h("input", { class: "input tall", maxlength: 60, placeholder: "活动名称", "aria-label": "活动名称" });
   const btn = h("button", { class: "btn btn-primary", type: "submit", disabled: true }, "创建活动");
@@ -406,7 +403,6 @@ function openNewActivity() {
           const me = await store.addMember(bill.id, myName());
           local.set(`me:${bill.id}`, me.id);
           rememberBill(bill.id);
-          justCreated = bill.id;
           go({ b: bill.id });
         } catch (err) {
           btn.disabled = false;
@@ -711,7 +707,7 @@ async function renderDetail(billId) {
     const btn = h("button", { class: "btn btn-primary", type: "submit", disabled: true }, "添加");
     input.addEventListener("input", () => (btn.disabled = !input.value.trim()));
     openSheet(
-      sheetHead("手动添加"),
+      sheetHead("手动添加", "sheet-title-20"),
       h(
         "form",
         { style: "display:contents", onsubmit: async (e) => {
@@ -880,10 +876,6 @@ async function renderDetail(billId) {
 
   state.display = local.get(`display:${billId}`, null);
   draw();
-  if (justCreated === billId) {
-    justCreated = null;
-    openAddMember();
-  }
 
   // 别人改了数据就自动刷新（弹层打开时先不刷新，避免打断输入）
   let timer;
