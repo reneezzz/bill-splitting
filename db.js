@@ -34,7 +34,17 @@ async function supabaseStore() {
   const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
   const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
   const check = ({ data, error }) => {
-    if (error) throw new Error(error.message);
+    if (error) {
+      const msg = `${error.code || ""} ${error.message || ""}`;
+      // 表或字段不存在：数据库还没按 schema.sql 建好
+      if (/PGRST205|PGRST204|42P01|42703|schema cache|does not exist/i.test(msg)) {
+        throw new Error("数据库还没建好，请先在 Supabase 的 SQL Editor 里运行 schema.sql");
+      }
+      if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) {
+        throw new Error("连不上数据库，请检查网络后再试");
+      }
+      throw new Error(error.message || "未知错误");
+    }
     return data;
   };
 

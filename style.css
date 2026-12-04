@@ -20,7 +20,8 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); }
+/* 页面外面用中性浅灰，应用本身是一个手机宽度的米色竖条，居中、占满整个高度 */
+html, body { margin: 0; background: #ecebe8; }
 body {
   color: var(--ink);
   font-family: var(--font-cn);
@@ -37,12 +38,16 @@ p { margin: 0; }
 
 /* ---------- 页面骨架 ---------- */
 .screen {
+  width: 100%;
   max-width: 430px;
   min-height: 100dvh;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   background: var(--bg);
+}
+@media (min-width: 480px) {
+  .screen { box-shadow: 0 0 0 1px rgba(51, 64, 47, 0.12), 0 8px 40px rgba(51, 64, 47, 0.12); }
 }
 .titlebar {
   height: 56px;
@@ -473,7 +478,12 @@ p { margin: 0; }
 /* ---------- 弹层 / 弹窗 ---------- */
 .overlay {
   position: fixed;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 430px;
   z-index: 50;
   display: flex;
   flex-direction: column;
