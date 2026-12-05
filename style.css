@@ -337,6 +337,7 @@ p { margin: 0; }
 
 /* 首页底部：大加号 + 「新建活动」，固定在手机这一条的底部 */
 .has-new-btn { padding-bottom: 170px; }
+.home-content { padding-top: calc(20px + env(safe-area-inset-top)); }
 .new-area {
   position: fixed;
   left: 50%;

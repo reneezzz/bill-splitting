@@ -365,10 +365,10 @@ async function renderHome() {
   const screen = h(
     "div",
     { class: "screen" },
-    h("header", { class: "titlebar" }, h("h1", {}, "首页")),
+    // 首页顶部不放标题，直接从「你现在还需要付」卡片开始
     h(
       "main",
-      { class: "content has-new-btn" },
+      { class: "content has-new-btn home-content" },
       debtCard,
       h("div", { class: "section-head" }, h("h2", { class: "big" }, "我的活动"), countEl),
       seg,
