@@ -1,7 +1,7 @@
 /* 样式按 Figma「游戏风 Prototype v0.2 / HTML 版本」实现 */
 :root {
-  --bg: #f3ead3;          /* 背景/米色 */
-  --card: #fffaec;        /* 背景/卡片 */
+  --bg: #f9f5ea;          /* 背景/米色 */
+  --card: #fffdf7;        /* 背景/卡片 */
   --sunk: #eadfc2;        /* 背景/凹陷 */
   --line: #dccfae;        /* 线条 */
   --ink: #33402f;         /* 墨色/主 */
@@ -347,7 +347,7 @@ p { margin: 0; }
   padding: 8px 0 calc(30px + env(safe-area-inset-bottom));
   display: flex;
   justify-content: center;
-  background: linear-gradient(to bottom, rgba(243, 234, 211, 0), var(--bg) 24px);
+  background: linear-gradient(to bottom, rgba(249, 245, 234, 0), var(--bg) 24px);
   z-index: 10;
 }
 .new-entry {
