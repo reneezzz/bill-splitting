@@ -1,4 +1,4 @@
-# bill-splitting
+# bill-splitting · 分摊小本
 
 活动分账微信小程序：多人记账、费用分摊与手动结算。
 
@@ -23,7 +23,7 @@
 | `split.js` | 分账计算逻辑、货币换算（纯函数） | 原样复制过去 |
 | `rates.js` | 取最新汇率（取不到时用估计值） | 可复用 |
 | `db.js` | 读写数据（Supabase） | 换成微信云数据库 |
-| `index.html`、`style.css`、`app.js`、`assets/` | 界面（按 Figma「HTML 版本」） | 按 Figma 重写成 WXML/WXSS |
+| `index.html`、`style.css`、`app.js`、`assets/` | 界面（按 Figma「HTML 版本」）；`assets/logo.png` 是 logo 原图（方案 3） | 按 Figma 重写成 WXML/WXSS |
 | `schema.sql` | 数据库建表 | 参考同样的结构 |
 | `config.js` | Supabase 地址和公开 key | 不需要 |
 

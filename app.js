@@ -203,7 +203,7 @@ function sheetHead(title, titleClass) {
 // ================= 00 设置名字 =================
 
 function renderName() {
-  document.title = "分账";
+  document.title = "分摊小本";
   const input = h("input", { class: "input tall", maxlength: 30, placeholder: "输入你的名字", "aria-label": "你的名字", autocomplete: "nickname" });
   const btn = h("button", { class: "btn btn-primary", type: "submit", disabled: true }, "开始使用");
   input.addEventListener("input", () => (btn.disabled = !input.value.trim()));
@@ -268,7 +268,7 @@ function analyze({ bill, members, expenses }, meId, r) {
 // ================= 01 首页 / 活动 =================
 
 async function renderHome() {
-  document.title = "分账";
+  document.title = "分摊小本";
   const filter = local.get("homeFilter", "active");
   app.replaceChildren(h("div", { class: "screen" }, h("p", { class: "loading" }, "加载中…")));
 
@@ -473,7 +473,7 @@ async function renderDetail(billId) {
   function draw() {
     const { bill, members, expenses } = state;
     const settled = bill.status === "settled";
-    document.title = `${bill.name} · 分账`;
+    document.title = `${bill.name} · 分摊小本`;
 
     const byCur = new Map();
     const mine = new Map();
