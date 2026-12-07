@@ -9,10 +9,18 @@
 //   expenses: [{ id, amountCents, currency, payerId, participantIds: [id, ...] }]
 //   （amountCents 是该货币的最小单位；currency 缺省为 USD）
 
+// 支持的货币（顺序就是下拉列表里的顺序）。
+// decimals：金额最小单位的位数。日元、韩元、新台币日常都不用小数，按整数记。
+// 符号：人民币用 ¥，日元用 JP¥ 区分；新台币 NT$，港币 HK$。
 export const CURRENCIES = {
   USD: { code: "USD", symbol: "$", decimals: 2, name: "美元" },
-  CNY: { code: "CNY", symbol: "¥", decimals: 2, name: "人民币" },
+  EUR: { code: "EUR", symbol: "€", decimals: 2, name: "欧元" },
+  GBP: { code: "GBP", symbol: "£", decimals: 2, name: "英镑" },
   KRW: { code: "KRW", symbol: "₩", decimals: 0, name: "韩元" },
+  JPY: { code: "JPY", symbol: "JP¥", decimals: 0, name: "日元" },
+  CNY: { code: "CNY", symbol: "¥", decimals: 2, name: "人民币" },
+  TWD: { code: "TWD", symbol: "NT$", decimals: 0, name: "新台币" },
+  HKD: { code: "HKD", symbol: "HK$", decimals: 2, name: "港币" },
 };
 export const CURRENCY_CODES = Object.keys(CURRENCIES);
 export const DEFAULT_CURRENCY = "USD";
@@ -169,7 +177,8 @@ export function settle(balances) {
  */
 export function parseAmount(input, currency = DEFAULT_CURRENCY) {
   const { decimals } = cur(currency);
-  const cleaned = String(input ?? "").replace(/[$¥￥₩,\s]/g, "");
+  // 去掉货币符号、字母前缀（NT、HK、JP）、千分位逗号和空格
+  const cleaned = String(input ?? "").replace(/[A-Za-z$¥￥₩€£,\s]/g, "");
   const pattern = decimals ? new RegExp(`^\\d+(\\.\\d{0,${decimals}})?$`) : /^\d+$/;
   if (!pattern.test(cleaned)) return null;
   const [whole, frac = ""] = cleaned.split(".");

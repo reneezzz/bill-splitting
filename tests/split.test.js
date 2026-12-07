@@ -177,3 +177,35 @@ test("多货币账目：先按货币分开，再统一换算，总和为 0", () 
   assert.equal(shareOf(expenses[0], "lin"), 14000);
   assert.equal(shareOf(expenses[0], "nobody"), 0);
 });
+
+test("8 种货币：符号、小数位、输入解析", () => {
+  assert.equal(formatMoney(123456, "EUR"), "€1,234.56");
+  assert.equal(formatMoney(99950, "GBP"), "£999.50");
+  assert.equal(formatMoney(1500, "JPY"), "JP¥1,500");
+  assert.equal(formatMoney(1500, "CNY"), "¥15.00");
+  assert.equal(formatMoney(300, "TWD"), "NT$300");
+  assert.equal(formatMoney(8800, "HKD"), "HK$88.00");
+  assert.equal(parseAmount("NT$1,200", "TWD"), 1200);
+  assert.equal(parseAmount("12.5", "TWD"), null);
+  assert.equal(parseAmount("€9.99", "EUR"), 999);
+  assert.equal(parseAmount("JP¥1500", "JPY"), 1500);
+  assert.equal(parseAmount("-5", "USD"), null);
+});
+
+test("8 种货币混在一起：换算后总和为 0，结算后清零", () => {
+  const rates = { USD: 1, EUR: 0.923, GBP: 0.77, KRW: 1318, JPY: 160.8, CNY: 6.66, TWD: 33, HKD: 7.84 };
+  const people = ["a", "b", "c"].map((id) => ({ id, name: id }));
+  const amounts = { USD: 4500, EUR: 3210, GBP: 1999, KRW: 42000, JPY: 3800, CNY: 25800, TWD: 990, HKD: 31050 };
+  const expenses = Object.entries(amounts).map(([currency, amountCents], i) => ({
+    id: String(i), amountCents, currency, payerId: people[i % 3].id, participantIds: people.map((p) => p.id),
+  }));
+  const { byCurrency } = computeBalancesByCurrency(people, expenses);
+  assert.equal(byCurrency.size, 8);
+  for (const target of Object.keys(rates)) {
+    const bal = balancesInCurrency(byCurrency, people, target, rates);
+    let s = 0;
+    for (const v of bal.values()) s += v;
+    assert.equal(s, 0);
+    for (const v of applyTransfers(bal, settle(bal)).values()) assert.equal(v, 0);
+  }
+});
