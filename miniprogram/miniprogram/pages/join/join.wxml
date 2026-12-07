@@ -1,0 +1,35 @@
+<view class="screen">
+  <view style="height: {{nav.statusBar}}px"></view>
+  <view class="titlebar" style="height: {{nav.navHeight}}px; padding-right: {{nav.capsuleSpace}}px">
+    <view class="icon-btn" hover-class="pressed" bindtap="goBack">←</view>
+    <view class="title">加入活动</view>
+  </view>
+
+  <view class="content">
+    <view class="field">
+      <view class="field-label">输入邀请码</view>
+      <!-- 4 个格子是显示用的，真正的输入框透明地盖在上面 -->
+      <view class="code-cells" bindtap="focusInput">
+        <view wx:for="{{cells}}" wx:key="index" class="cell num {{focused && index === cursor ? 'active' : ''}}">{{item}}</view>
+        <input
+          class="hidden-input"
+          type="text"
+          maxlength="4"
+          value="{{code}}"
+          focus="{{focus}}"
+          hold-keyboard="{{true}}"
+          confirm-type="go"
+          bindinput="onInput"
+          bindfocus="onFocus"
+          bindblur="onBlur"
+          bindconfirm="join"
+        />
+      </view>
+      <view class="sub12 hint">问一下建活动的朋友，邀请码在活动里「+ 添加成员 → 分享链接」</view>
+    </view>
+  </view>
+
+  <view class="bottom-area">
+    <view class="btn btn-primary {{code.length === 4 ? '' : 'disabled'}}" hover-class="{{code.length === 4 ? 'btn-pressed' : 'none'}}" bindtap="join">{{busy ? '查找中…' : '加入活动'}}</view>
+  </view>
+</view>

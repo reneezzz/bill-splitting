@@ -1,0 +1,72 @@
+.loading { padding: 80px 0; text-align: center; color: var(--ink2); }
+.has-bottom-bar { padding-bottom: 170px; }
+
+.intro { display: flex; flex-direction: column; gap: 6px; }
+.intro .h2 { font-size: 26px; font-weight: 500; word-break: break-all; }
+.intro .status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink2); font-weight: 300; flex-wrap: wrap; }
+
+.people { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dashed-btn { border: 2px dashed var(--ink); border-radius: 8px; padding: 8px 12px; font-size: 13px; flex: none; }
+.row-pressed { opacity: 0.7; }
+
+.summary {
+  background: var(--green-light); border: 2px solid var(--ink); border-radius: 12px;
+  box-shadow: 0 4px 0 var(--ink);
+  padding: 14px 16px; display: flex; gap: 12px; align-items: flex-end;
+}
+.summary .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.summary .k { font-size: 12px; color: var(--ink2); }
+.summary .total { font-size: 30px; letter-spacing: -0.3px; word-break: break-all; }
+.summary .mine { font-size: 21px; letter-spacing: -0.21px; color: var(--green-dark); word-break: break-all; }
+.summary.stacked { flex-direction: column; align-items: stretch; gap: 10px; }
+.summary.stacked .total { font-size: 26px; }
+.summary.stacked .mine { font-size: 20px; }
+
+.expense-list { display: flex; flex-direction: column; gap: 10px; }
+.expense-row {
+  background: var(--card); border: 2px solid var(--ink); border-radius: 8px;
+  box-shadow: 0 3px 0 var(--ink);
+  padding: 12px 14px; display: flex; align-items: center; gap: 12px; width: 100%;
+}
+.expense-row.sunk { background: var(--sunk); box-shadow: none; }
+.expense-row .left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.expense-row .title { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.expense-row .right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
+.expense-row .amt { font-size: 18px; letter-spacing: -0.18px; }
+.del-btn {
+  width: 28px; height: 28px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--ink3); border-radius: 6px; color: var(--ink2); font-size: 16px;
+}
+
+/* 结算后 */
+.pay-head { position: relative; z-index: 5; }
+.anchor { position: relative; }
+.dropdown { position: absolute; right: 0; top: 34px; width: 160px; z-index: 20; }
+.rate-note { font-size: 12px; color: var(--ink2); font-weight: 300; white-space: pre; }
+.transfer {
+  background: var(--card); border: 2px solid var(--ink); border-radius: 10px;
+  box-shadow: 0 4px 0 var(--ink);
+  padding: 14px; display: flex; flex-direction: column; gap: 12px;
+}
+.transfer .info { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.transfer .arrow { font-size: 16px; color: var(--ink2); }
+.transfer .amt { margin-left: auto; font-size: 21px; letter-spacing: -0.21px; }
+.transfer.paid { background: var(--paid-bg); border-color: var(--ink3); box-shadow: none; }
+.transfer.paid .info, .transfer.paid .arrow { color: var(--ink3); }
+.paid-btn { background: transparent; border-color: var(--ink3); box-shadow: none; color: var(--ink3); }
+
+.bottom-bar.fixed { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; }
+
+/* 不是成员时 */
+.join-card {
+  background: var(--card); border: 2px solid var(--ink); border-radius: 12px;
+  box-shadow: 0 4px 0 var(--ink);
+  padding: 16px; display: flex; flex-direction: column; gap: 12px;
+}
+.join-title { font-size: 17px; font-weight: 500; }
+.join-sub { margin-bottom: -2px; }
+.claim-btn { justify-content: flex-start; padding: 0 14px; }
+
+.sheet .field { width: 100%; }
+.sheet .currency-list { margin-top: 6px; }

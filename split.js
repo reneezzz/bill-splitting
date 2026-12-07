@@ -178,7 +178,7 @@ export function settle(balances) {
 export function parseAmount(input, currency = DEFAULT_CURRENCY) {
   const { decimals } = cur(currency);
   // 去掉货币符号、字母前缀（NT、HK、JP）、千分位逗号和空格
-  const cleaned = String(input ?? "").replace(/[A-Za-z$¥￥₩€£,\s]/g, "");
+  const cleaned = String(input == null ? "" : input).replace(/[A-Za-z$¥￥₩€£,\s]/g, "");
   const pattern = decimals ? new RegExp(`^\\d+(\\.\\d{0,${decimals}})?$`) : /^\d+$/;
   if (!pattern.test(cleaned)) return null;
   const [whole, frac = ""] = cleaned.split(".");
@@ -195,7 +195,8 @@ export function formatMoney(amount, currency = DEFAULT_CURRENCY) {
   const sign = amount < 0 ? "-" : "";
   const abs = Math.abs(amount);
   const unit = 10 ** decimals;
-  const whole = Math.floor(abs / unit).toLocaleString("en-US");
+  // 千分位手动加逗号：小程序里 toLocaleString 在不同手机上结果不一致
+  const whole = String(Math.floor(abs / unit)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   const frac = decimals ? "." + String(abs % unit).padStart(decimals, "0") : "";
   return `${sign}${symbol}${whole}${frac}`;
 }

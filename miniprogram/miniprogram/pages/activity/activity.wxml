@@ -1,0 +1,258 @@
+<page-meta page-style="{{overlay ? 'overflow: hidden;' : ''}}" />
+<view class="screen">
+  <view style="height: {{nav.statusBar}}px"></view>
+  <view class="titlebar" style="height: {{nav.navHeight}}px; padding-right: {{nav.capsuleSpace}}px">
+    <view class="icon-btn" hover-class="pressed" bindtap="goBack">←</view>
+    <view class="title">活动详情</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="content"><view class="loading">加载中…</view></view>
+  <view wx:elif="{{error}}" class="content"><view class="empty">{{error}}</view></view>
+
+  <!-- ========== 还不是成员：加入 ========== -->
+  <view wx:elif="{{!isMember && j}}" class="content">
+    <view class="intro">
+      <view class="h2">{{j.name}}</view>
+      <view class="status">
+        <view class="tag {{j.settled ? 'tag-settled' : 'tag-active'}}">{{j.settled ? '已结算' : '进行中'}}</view>
+        <text>{{j.status}}</text>
+      </view>
+    </view>
+    <view class="people">
+      <view wx:for="{{j.avatars}}" wx:key="id" class="avatar" style="background: {{item.bg}}">{{item.text}}</view>
+    </view>
+
+    <view class="join-card">
+      <view class="join-title">加入这个活动，一起记账</view>
+      <block wx:if="{{j.unclaimed.length}}">
+        <view class="sub12 join-sub">朋友已经帮你加过名字了？点一下认领：</view>
+        <view wx:for="{{j.unclaimed}}" wx:key="id" class="btn btn-sm claim-btn" hover-class="btn-pressed" data-id="{{item.id}}" bindtap="joinAs">我是 {{item.name}}</view>
+      </block>
+      <view wx:if="{{j.canNew}}" class="btn btn-primary" hover-class="btn-pressed" bindtap="joinAs">以「{{j.myName}}」加入</view>
+      <view wx:if="{{j.settled && !j.unclaimed.length}}" class="sub12">这个活动已经结算封存了，不能再加入</view>
+    </view>
+  </view>
+
+  <!-- ========== 成员看到的活动详情 ========== -->
+  <block wx:elif="{{v}}">
+    <view class="content {{v.settled ? '' : 'has-bottom-bar'}}">
+      <view class="intro">
+        <view class="h2">{{v.name}}</view>
+        <view class="status">
+          <view class="tag {{v.settled ? 'tag-settled' : 'tag-active'}}">{{v.settled ? '已结算' : '进行中'}}</view>
+          <text>{{v.status}}</text>
+        </view>
+      </view>
+
+      <block wx:if="{{!v.settled}}">
+        <view class="people">
+          <view wx:for="{{v.avatars}}" wx:key="id" class="avatar" style="background: {{item.bg}}">{{item.text}}</view>
+          <view class="dashed-btn" hover-class="row-pressed" bindtap="openAddMember">+ 添加成员</view>
+        </view>
+        <view class="summary {{v.multi ? 'stacked' : ''}}">
+          <view class="col"><view class="k">总支出</view><view class="total num">{{v.total}}</view></view>
+          <view class="col"><view class="k">我的分摊</view><view class="mine num">{{v.mine}}</view></view>
+        </view>
+      </block>
+
+      <!-- 结算后：最后需要这样付款 -->
+      <block wx:else>
+        <view wx:if="{{!v.st}}" class="empty">结算数据缺失</view>
+        <block wx:else>
+          <view class="section-head pay-head">
+            <view class="h">最后需要这样付款</view>
+            <view class="anchor">
+              <view class="currency-btn num" bindtap="toggleDisp">{{v.st.disp}}<text class="caret">▾</text></view>
+              <view wx:if="{{showDisp}}" class="currency-list dropdown">
+                <view wx:for="{{v.st.list}}" wx:key="code" class="opt {{item.on ? 'on' : ''}}" data-code="{{item.code}}" bindtap="pickDisp">
+                  <text class="num">{{item.code}}</text><text class="cname">{{item.name}}</text>
+                </view>
+              </view>
+            </view>
+          </view>
+          <view wx:if="{{v.st.rateNote}}" class="rate-note">{{v.st.rateNote}}</view>
+          <view wx:if="{{!v.st.transfers.length}}" class="empty">大家已经两清了</view>
+          <view wx:for="{{v.st.transfers}}" wx:key="index" class="transfer {{item.paid ? 'paid' : ''}}">
+            <view class="info">
+              <text>{{item.from}}</text><text class="arrow">→</text><text>{{item.to}}</text>
+              <text class="amt num">{{item.amount}}</text>
+            </view>
+            <view class="btn btn-sm {{item.paid ? 'paid-btn' : 'btn-primary'}}" hover-class="btn-pressed" data-index="{{item.index}}" data-paid="{{item.paid}}" bindtap="markPaid">{{item.paid ? '✓ 已付' : '标记已付'}}</view>
+          </view>
+        </block>
+      </block>
+
+      <view class="section-head">
+        <view class="h {{v.settled ? 'dim' : ''}}">活动支出</view>
+        <view class="sub12">{{v.count}} 笔</view>
+      </view>
+      <view wx:if="{{!v.expenses.length}}" class="empty">还没有支出</view>
+      <view wx:else class="expense-list">
+        <view wx:for="{{v.expenses}}" wx:key="id" class="expense-row {{v.settled ? 'sunk' : ''}}">
+          <view class="left">
+            <view class="title">{{item.title}}</view>
+            <view class="sub12">{{item.sub}}</view>
+          </view>
+          <view class="right">
+            <view class="amt num">{{item.amount}}</view>
+            <view class="sub12">{{item.mineText}}</view>
+          </view>
+          <!-- 账目不提供编辑：记错了就删掉重新记 -->
+          <view wx:if="{{!v.settled}}" class="del-btn num" data-id="{{item.id}}" catchtap="confirmDelete">×</view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{!v.settled}}" class="bottom-bar fixed">
+      <view class="btn btn-primary" hover-class="btn-pressed" bindtap="openExpense">+ 记一笔</view>
+      <view class="btn" hover-class="btn-pressed" bindtap="confirmSettle">结算活动</view>
+    </view>
+  </block>
+
+  <!-- ========== 12 添加成员：选择方式 ========== -->
+  <view wx:if="{{overlay === 'add'}}" class="overlay">
+    <view class="mask" bindtap="closeOverlay" catchtouchmove="noop"></view>
+    <view class="sheet">
+      <view class="handle"></view>
+      <view class="sheet-title-center">添加成员</view>
+      <view class="btn btn-primary" hover-class="btn-pressed" bindtap="openInvite">分享链接</view>
+      <view class="btn" hover-class="btn-pressed" bindtap="openManual">手动添加</view>
+      <view class="text-btn center" bindtap="closeOverlay">取消</view>
+    </view>
+  </view>
+
+  <!-- ========== 09 邀请朋友 ========== -->
+  <view wx:if="{{overlay === 'invite'}}" class="overlay">
+    <view class="mask" bindtap="closeOverlay" catchtouchmove="noop"></view>
+    <view class="sheet">
+      <view class="handle"></view>
+      <view class="sheet-title-center">邀请朋友</view>
+      <view class="code-box num">{{v.code}}</view>
+      <view class="btn btn-primary" hover-class="btn-pressed" bindtap="copyCode">{{copied ? '✓ 邀请码已复制' : '复制邀请码'}}</view>
+      <!-- 分享给微信好友：对方点开卡片就进到这个活动 -->
+      <button class="btn" style="width: 100%; margin: 0; padding: 0; font-weight: 500; line-height: normal; background: var(--card)" hover-class="btn-pressed" open-type="share">分享链接</button>
+      <view class="text-btn center" bindtap="closeOverlay">完成</view>
+    </view>
+  </view>
+
+  <!-- ========== 10 手动添加 ========== -->
+  <view wx:if="{{overlay === 'manual'}}" class="overlay">
+    <view class="mask" bindtap="closeOverlay" catchtouchmove="noop"></view>
+    <view class="sheet" style="{{kb ? 'padding-bottom: ' + (kb + 16) + 'px' : ''}}">
+      <view class="handle"></view>
+      <view class="sheet-head">
+        <view class="h h20">手动添加</view>
+        <view class="text-btn" bindtap="closeOverlay">取消</view>
+      </view>
+      <view class="field">
+        <view class="field-label">名字</view>
+        <input
+          class="input focus"
+          maxlength="20"
+          placeholder="输入名字"
+          placeholder-class="placeholder"
+          value="{{manualName}}"
+          focus="{{true}}"
+          adjust-position="{{false}}"
+          confirm-type="done"
+          bindinput="onManualInput"
+          bindkeyboardheightchange="onKeyboard"
+          bindconfirm="addManual"
+        />
+      </view>
+      <view class="btn btn-primary {{manualOk ? '' : 'disabled'}}" hover-class="{{manualOk ? 'btn-pressed' : 'none'}}" bindtap="addManual">添加</view>
+    </view>
+  </view>
+
+  <!-- ========== 04 记一笔 ========== -->
+  <view wx:if="{{overlay === 'expense' && f}}" class="overlay">
+    <view class="mask" bindtap="closeOverlay" catchtouchmove="noop"></view>
+    <view class="sheet" style="{{kb ? 'padding-bottom: ' + (kb + 16) + 'px' : ''}}">
+      <view class="handle"></view>
+      <view class="sheet-head">
+        <view class="h">记一笔</view>
+        <view class="text-btn" bindtap="closeOverlay">取消</view>
+      </view>
+
+      <view class="field">
+        <view class="field-label">金额</view>
+        <view class="amount-box focus">
+          <text class="symbol num">{{f.symbol}}</text>
+          <input
+            class="num"
+            type="{{f.inputType}}"
+            placeholder="{{f.placeholder}}"
+            placeholder-class="placeholder"
+            value="{{f.amount}}"
+            focus="{{f.amountFocus}}"
+            adjust-position="{{false}}"
+            bindinput="onAmount"
+            bindkeyboardheightchange="onKeyboard"
+          />
+          <view class="currency-btn num" bindtap="toggleExpenseCurrency">{{f.currency}}<text class="caret">▾</text></view>
+        </view>
+        <view wx:if="{{f.showCur}}" class="currency-list">
+          <view wx:for="{{f.curList}}" wx:key="code" class="opt {{item.on ? 'on' : ''}}" data-code="{{item.code}}" bindtap="pickExpenseCurrency">
+            <text class="num">{{item.code}}</text><text class="cname">{{item.name}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="field">
+        <view class="field-label">花在什么上</view>
+        <input
+          class="input"
+          maxlength="30"
+          placeholder="比如：晚饭"
+          placeholder-class="placeholder"
+          value="{{f.title}}"
+          focus="{{f.titleFocus}}"
+          adjust-position="{{false}}"
+          bindinput="onTitle"
+          bindkeyboardheightchange="onKeyboard"
+        />
+      </view>
+
+      <view class="field">
+        <view class="field-label">谁垫付的</view>
+        <picker range="{{f.payerNames}}" value="{{f.payerIndex}}" bindchange="onPayer">
+          <view class="input picker-box"><text>{{f.payerNames[f.payerIndex]}}</text><text class="caret">▾</text></view>
+        </picker>
+      </view>
+
+      <view class="field" style="gap: 8px">
+        <view class="field-label">谁需要分摊</view>
+        <view class="chips">
+          <view wx:for="{{f.chips}}" wx:key="id" class="check-chip {{item.on ? 'on' : ''}}" data-id="{{item.id}}" bindtap="toggleChip">
+            <view class="box"></view><text>{{item.name}}</text>
+          </view>
+        </view>
+        <view wx:if="{{f.preview}}" class="hint-green">{{f.preview}}</view>
+      </view>
+
+      <view class="btn btn-primary {{f.canSubmit ? '' : 'disabled'}}" hover-class="{{f.canSubmit ? 'btn-pressed' : 'none'}}" bindtap="submitExpense">{{busy ? '保存中…' : '添加这笔账'}}</view>
+    </view>
+  </view>
+
+  <!-- ========== 11 删除确认 ========== -->
+  <view wx:if="{{overlay === 'del' && del}}" class="overlay center">
+    <view class="mask" bindtap="closeOverlay" catchtouchmove="noop"></view>
+    <view class="dialog">
+      <view class="h">删除这笔账？</view>
+      <view class="p">{{del.text}}</view>
+      <view class="btn btn-danger" hover-class="btn-pressed" bindtap="doDelete">{{busy ? '删除中…' : '删除'}}</view>
+      <view class="btn" hover-class="btn-pressed" bindtap="closeOverlay">取消</view>
+    </view>
+  </view>
+
+  <!-- ========== 05 确认结算 ========== -->
+  <view wx:if="{{overlay === 'settle'}}" class="overlay center">
+    <view class="mask" bindtap="closeOverlay" catchtouchmove="noop"></view>
+    <view class="dialog">
+      <view class="h">结算这个活动？</view>
+      <view class="p">结算后不能再添加支出</view>
+      <view class="btn btn-primary" hover-class="btn-pressed" bindtap="doSettle">{{busy ? '结算中…' : '确认结算'}}</view>
+      <view class="btn" hover-class="btn-pressed" bindtap="closeOverlay">再想想</view>
+    </view>
+  </view>
+</view>

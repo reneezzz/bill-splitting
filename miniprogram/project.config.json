@@ -1,0 +1,26 @@
+{
+  "description": "分摊小本",
+  "miniprogramRoot": "miniprogram/",
+  "cloudfunctionRoot": "cloudfunctions/",
+  "compileType": "miniprogram",
+  "appid": "wx7a92c0e4398d05be",
+  "projectname": "fentan-xiaoben",
+  "libVersion": "3.0.0",
+  "setting": {
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "urlCheck": true,
+    "packNpmManually": false,
+    "ignoreUploadUnusedFiles": true
+  },
+  "packOptions": {
+    "ignore": [
+      { "value": "tests", "type": "folder" }
+    ],
+    "include": []
+  },
+  "editorSetting": { "tabIndent": "insertSpaces", "tabSize": 2 },
+  "condition": {}
+}

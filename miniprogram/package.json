@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "type": "commonjs",
+  "description": "分摊小本小程序项目（在微信开发者工具里导入这个文件夹）",
+  "scripts": {
+    "test": "node --test tests/api.test.js tests/pages.test.js"
+  }
+}

@@ -1,0 +1,25 @@
+<view class="screen" style="padding-top: {{nav.top}}px">
+  <form bindsubmit="onSubmit" class="form">
+    <view class="content name-content">
+      <view class="h1">你的名字</view>
+      <!-- type=nickname：键盘上方会出现「用微信昵称」 -->
+      <input
+        class="input tall {{focused ? 'focus' : ''}}"
+        type="nickname"
+        name="name"
+        value="{{name}}"
+        maxlength="20"
+        placeholder="输入你的名字"
+        placeholder-class="placeholder"
+        focus="{{true}}"
+        bindinput="onInput"
+        bindchange="onInput"
+        bindblur="onBlur"
+        bindfocus="onFocus"
+      />
+      <view class="sub12">朋友在活动里看到的就是这个名字</view>
+      <view class="spacer"></view>
+      <button class="btn btn-primary {{hasName ? '' : 'disabled'}}" style="width: 100%; margin: 0; padding: 0; font-weight: 500; line-height: normal; background: var(--green)" form-type="submit" hover-class="btn-pressed" loading="{{saving}}">开始使用</button>
+    </view>
+  </form>
+</view>

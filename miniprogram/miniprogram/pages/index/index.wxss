@@ -1,0 +1,66 @@
+.home-content { padding-top: 12px; padding-bottom: 190px; }
+
+/* 你现在还需要付 */
+.debt-card {
+  position: relative; z-index: 5;
+  background: var(--card); border: 2px solid var(--ink); border-radius: 12px;
+  box-shadow: 0 5px 0 var(--ink);
+  padding: 16px 18px; display: flex; flex-direction: column; gap: 4px;
+}
+.debt-card.has-rows { padding-bottom: 8px; }
+.debt-card .head { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink2); }
+.head-text { flex: 1; }
+.coin { width: 12px; height: 12px; border-radius: 50%; background: var(--yellow); border: 2px solid var(--ink); flex: none; }
+.debt-card .total { font-size: 42px; letter-spacing: -0.42px; }
+.est-note { margin-top: -6px; }
+
+.anchor { position: relative; }
+.dropdown { position: absolute; right: 0; top: 34px; width: 160px; z-index: 20; }
+
+.debt-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.debt-row .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.debt-row .who { font-size: 16px; }
+.debt-row .amt { font-size: 20px; letter-spacing: -0.2px; color: var(--orange); }
+.row-pressed { opacity: 0.7; }
+
+/* 进行中 / 已结算 */
+.segmented {
+  display: flex; gap: 3px; padding: 3px;
+  background: var(--sunk); border: 2px solid var(--ink); border-radius: 8px;
+}
+.seg {
+  flex: 1; height: 34px; display: flex; align-items: center; justify-content: center;
+  border: 2px solid transparent; border-radius: 6px; font-size: 14px; color: var(--ink2);
+}
+.seg.on { background: var(--green); border-color: var(--ink); color: var(--ink); font-weight: 500; }
+
+/* 横向滑动的活动卡片：右边伸到屏幕边缘 */
+.card-scroll { width: calc(100% + 20px); margin-right: -20px; white-space: nowrap; }
+.card-row { display: inline-flex; gap: 14px; padding: 0 20px 8px 0; }
+.activity-card {
+  width: 250px; flex: none; white-space: normal;
+  background: var(--card); border: 2px solid var(--ink); border-radius: 10px;
+  box-shadow: 0 4px 0 var(--ink);
+  padding: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+}
+.card-pressed { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+.activity-card .name { font-size: 21px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kv { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.kv-num { font-size: 15px; letter-spacing: -0.15px; text-align: right; }
+
+/* 底部新建活动 */
+.new-area {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  padding: 8px 0 calc(30px + env(safe-area-inset-bottom));
+  display: flex; justify-content: center;
+  background: linear-gradient(to bottom, rgba(249, 245, 234, 0), #f9f5ea 24px);
+}
+.new-entry { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.fab {
+  width: 84px; height: 84px; border-radius: 42px;
+  background: var(--green); border: 2px solid var(--ink); box-shadow: 0 5px 0 var(--ink);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 48px; line-height: 1; color: var(--ink);
+}
+.fab-pressed { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.new-label { font-size: 14px; font-weight: 500; }

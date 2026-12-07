@@ -1,0 +1,7 @@
+{
+  "desc": "允许微信搜索首页；活动页需要邀请才能看，不收录",
+  "rules": [
+    { "action": "allow", "page": "pages/index/index" },
+    { "action": "disallow", "page": "*" }
+  ]
+}

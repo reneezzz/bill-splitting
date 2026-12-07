@@ -1,0 +1,110 @@
+<page-meta page-style="{{overlay ? 'overflow: hidden;' : ''}}" />
+<view class="screen">
+  <!-- 首页不放标题，只留出状态栏和胶囊按钮的高度 -->
+  <view style="height: {{nav.top}}px"></view>
+
+  <view class="content home-content">
+    <!-- 你现在还需要付 -->
+    <view class="debt-card {{debt.rows.length ? 'has-rows' : ''}}">
+      <view class="head">
+        <view class="coin"></view>
+        <text class="head-text">你现在还需要付</text>
+        <view class="anchor">
+          <view class="currency-btn" bindtap="toggleCurrency">{{hc}}<text class="caret">▾</text></view>
+          <view wx:if="{{showCurrency}}" class="currency-list dropdown">
+            <view wx:for="{{currencies}}" wx:key="code" class="opt {{item.on ? 'on' : ''}}" data-code="{{item.code}}" bindtap="pickCurrency">
+              <text class="num">{{item.code}}</text><text class="cname">{{item.name}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+      <view class="total num">{{debt.total}}</view>
+      <block wx:for="{{debt.rows}}" wx:key="key">
+        <view class="divider"></view>
+        <view class="debt-row" data-id="{{item.activityId}}" bindtap="openActivity" hover-class="row-pressed">
+          <view class="avatar" style="background: {{item.avatar.bg}}">{{item.avatar.text}}</view>
+          <view class="text">
+            <view class="who">给 {{item.toName}}</view>
+            <view class="sub12">{{item.activityName}}</view>
+          </view>
+          <view class="amt num">{{item.amount}}</view>
+        </view>
+      </block>
+    </view>
+    <view wx:if="{{estimated}}" class="sub12 est-note">汇率暂时取不到，金额按估计汇率换算</view>
+
+    <view class="section-head">
+      <view class="h big">我的活动</view>
+      <view class="sub12">{{countText}}</view>
+    </view>
+
+    <view class="segmented">
+      <view class="seg {{filter === 'active' ? 'on' : ''}}" data-f="active" bindtap="setFilter">进行中</view>
+      <view class="seg {{filter === 'settled' ? 'on' : ''}}" data-f="settled" bindtap="setFilter">已结算</view>
+    </view>
+
+    <view wx:if="{{loading}}" class="empty">加载中…</view>
+    <view wx:elif="{{error}}" class="empty">{{error}}</view>
+    <view wx:elif="{{!shown.length}}" class="empty">{{filter === 'settled' ? '还没有已结算的活动' : '还没有活动'}}</view>
+    <scroll-view wx:else class="card-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+      <view class="card-row">
+        <view wx:for="{{shown}}" wx:key="id" class="activity-card" data-id="{{item.id}}" bindtap="openActivity" hover-class="card-pressed">
+          <view class="tag {{item.settled ? 'tag-settled' : 'tag-active'}}">{{item.settled ? '已结算' : '进行中'}}</view>
+          <view class="name">{{item.name}}</view>
+          <view class="sub12">{{item.sub}}</view>
+          <view class="divider"></view>
+          <view class="kv"><text class="sub12">总支出</text><text class="num kv-num">{{item.total}}</text></view>
+          <view class="kv"><text class="sub12">{{item.mineLabel}}</text><text class="num kv-num {{item.mineClass}}">{{item.mine}}</text></view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 底部：大加号 + 新建活动 -->
+  <view class="new-area">
+    <view class="new-entry" bindtap="openChoose">
+      <view class="fab num" hover-class="fab-pressed">+</view>
+      <view class="new-label">新建活动</view>
+    </view>
+  </view>
+
+  <!-- 03 创建或加入活动 -->
+  <view wx:if="{{overlay === 'choose'}}" class="overlay">
+    <view class="mask" bindtap="closeOverlay" catchtouchmove="noop"></view>
+    <view class="sheet">
+      <view class="handle"></view>
+      <view class="sheet-title-center">创建或加入活动</view>
+      <view class="btn btn-primary" hover-class="btn-pressed" bindtap="openCreate">创建活动</view>
+      <view class="btn" hover-class="btn-pressed" bindtap="goJoin">加入活动</view>
+      <view class="text-btn center" bindtap="closeOverlay">取消</view>
+    </view>
+  </view>
+
+  <!-- 07a 新建活动 -->
+  <view wx:if="{{overlay === 'create'}}" class="overlay">
+    <view class="mask" bindtap="closeOverlay" catchtouchmove="noop"></view>
+    <view class="sheet" style="{{kb ? 'padding-bottom: ' + (kb + 16) + 'px' : ''}}">
+      <view class="handle"></view>
+      <view class="sheet-head">
+        <view class="h h20">新建活动</view>
+        <view class="text-btn" bindtap="closeOverlay">取消</view>
+      </view>
+      <input
+        class="input tall {{createFocus ? 'focus' : ''}}"
+        maxlength="30"
+        placeholder="活动名称"
+        placeholder-class="placeholder"
+        value="{{createName}}"
+        focus="{{true}}"
+        adjust-position="{{false}}"
+        confirm-type="done"
+        bindinput="onCreateInput"
+        bindfocus="onCreateFocus"
+        bindblur="onCreateBlur"
+        bindkeyboardheightchange="onKeyboard"
+        bindconfirm="createActivity"
+      />
+      <view class="btn btn-primary {{createOk ? '' : 'disabled'}}" hover-class="{{createOk ? 'btn-pressed' : 'none'}}" bindtap="createActivity">{{creating ? '创建中…' : '创建活动'}}</view>
+    </view>
+  </view>
+</view>
