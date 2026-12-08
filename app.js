@@ -17,7 +17,6 @@ import {
 // 这次的 HTML 版本：账都用美元记，结算后可以换成人民币显示
 const DISPLAY_CURRENCIES = ["USD", "CNY"];
 
-const isDemo = new URLSearchParams(location.search).has("demo");
 const app = document.getElementById("app");
 let store;
 
@@ -49,11 +48,8 @@ function toast(message, kind = "info") {
 }
 
 // 本机记住的东西：自己的名字、打开过的活动、在每个活动里“我”是哪位成员。
-// 演示模式只存在内存里，不影响正式数据。
-const memory = new Map();
 const local = {
   get(key, fallback) {
-    if (isDemo) return memory.has(key) ? memory.get(key) : fallback;
     try {
       const v = localStorage.getItem(`bill-splitting:${key}`);
       return v === null ? fallback : JSON.parse(v);
@@ -62,7 +58,6 @@ const local = {
     }
   },
   set(key, value) {
-    if (isDemo) return void memory.set(key, value);
     try {
       localStorage.setItem(`bill-splitting:${key}`, JSON.stringify(value));
     } catch {
@@ -87,7 +82,6 @@ function urlFor(params = {}) {
   const u = new URL(location.href);
   u.search = "";
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
-  if (isDemo) u.searchParams.set("demo", "");
   return u.pathname + u.search.replace(/=(&|$)/g, "$1");
 }
 function go(params, { replace = false } = {}) {
@@ -443,7 +437,7 @@ async function renderDetail(billId) {
         "div",
         { class: "screen" },
         h("header", { class: "titlebar" }, link({}, { class: "icon-btn", "aria-label": "返回" }, "←"), h("h1", {}, "活动详情")),
-        h("main", { class: "content" }, h("div", { class: "empty" }, "找不到这个活动，链接可能不完整")),
+        h("main", { class: "content" }, h("div", { class: "empty" }, "找不到这个活动。网页版是演示版，活动只存在创建它的那台设备上")),
       ),
     );
     return;
@@ -877,7 +871,7 @@ async function renderDetail(billId) {
   state.display = local.get(`display:${billId}`, null);
   draw();
 
-  // 别人改了数据就自动刷新（弹层打开时先不刷新，避免打断输入）
+  // 数据变了就自动刷新（比如另一个标签页里改了；弹层打开时先不刷新，避免打断输入）
   let timer;
   const schedule = () => {
     clearTimeout(timer);
@@ -897,7 +891,7 @@ async function renderDetail(billId) {
 
 (async () => {
   try {
-    store = await openStore({ demo: isDemo });
+    store = await openStore();
     await route();
   } catch (err) {
     app.replaceChildren(h("div", { class: "screen" }, h("p", { class: "loading" }, `出错了：${err.message}`)));
