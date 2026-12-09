@@ -19,6 +19,7 @@ const COLLECTIONS = ["users", "activities", "expenses", "meta"];
 // 邀请码字符：去掉容易看错的 0/O、1/I/L
 const CODE_CHARS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 const RATES_MAX_AGE = 12 * 60 * 60 * 1000;
+const RATES_FRESH_AGE = 60 * 60 * 1000;
 
 class UserError extends Error {}
 const fail = (msg) => {
@@ -134,21 +135,27 @@ function createLogic({ db, now = () => new Date(), fetchLatestRates }) {
     return all.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
   }
 
+  // fresh：结算用，缓存超过 1 小时就重新取；平时缓存 12 小时
   async function latestRates({ fresh = false } = {}) {
     const cached = await getOne("meta", "rates");
     const age = cached ? now() - new Date(cached.at) : Infinity;
-    if (!fresh && cached && age < RATES_MAX_AGE) {
-      return { rates: cached.rates, estimated: !!cached.estimated };
+    const maxAge = fresh ? RATES_FRESH_AGE : RATES_MAX_AGE;
+    if (cached && !cached.estimated && age < maxAge) {
+      return { rates: cached.rates, estimated: false };
     }
     const got = await fetchLatestRates();
     if (got.estimated && cached && !cached.estimated) {
       // 接口取不到时，宁可用上次取到的真实汇率
       return { rates: cached.rates, estimated: false };
     }
-    await db
-      .collection("meta")
-      .doc("rates")
-      .set({ data: { at: now(), rates: got.rates, estimated: !!got.estimated } });
+    try {
+      await db
+        .collection("meta")
+        .doc("rates")
+        .set({ data: { at: now(), rates: got.rates, estimated: !!got.estimated } });
+    } catch (e) {
+      console.warn("汇率缓存写入失败", e);
+    }
     return got;
   }
 
@@ -358,8 +365,10 @@ function createLogic({ db, now = () => new Date(), fetchLatestRates }) {
       return { ok: true, ...data };
     } catch (e) {
       if (e instanceof UserError) return { ok: false, error: e.message };
-      console.error(e);
-      return { ok: false, error: "服务器出错了，请稍后再试" };
+      console.error(event.action, e);
+      // 带上一小段原因，方便截图排查
+      const why = String((e && (e.errMsg || e.message)) || e).slice(0, 80);
+      return { ok: false, error: `服务器出错了（${event.action}：${why}）` };
     }
   };
 }

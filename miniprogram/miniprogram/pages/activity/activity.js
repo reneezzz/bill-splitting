@@ -62,8 +62,10 @@ Page({
       return;
     }
     this.activity = r.activity;
+    // 新的在前；同一时间的按记录顺序倒过来
     this.expenses = (r.expenses || [])
       .slice()
+      .reverse()
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     this.meId = r.myMemberId;
     this.render();

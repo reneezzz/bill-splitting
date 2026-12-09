@@ -9,15 +9,17 @@ const RATES = { USD: 1, EUR: 0.923, GBP: 0.77, KRW: 1318, JPY: 160.8, CNY: 6.66,
 function setup(opts = {}) {
   const db = createMockDb(opts);
   let fetches = 0;
+  const clock = { t: Date.parse("2026-12-08T12:00:00Z") };
   const handle = createLogic({
     db,
+    now: () => new Date(clock.t),
     fetchLatestRates: async () => {
       fetches++;
       return { rates: RATES, estimated: false };
     },
   });
   const as = (openid) => (action, data = {}) => handle({ openid }, { action, ...data });
-  return { db, as, fetches: () => fetches };
+  return { db, as, fetches: () => fetches, clock };
 }
 
 test("完整流程", async () => {
@@ -130,8 +132,8 @@ test("数据库集合不存在时会自动建好", async () => {
   for (const n of ["users", "activities", "expenses", "meta"]) assert.ok(db.store.has(n));
 });
 
-test("汇率缓存：12 小时内不重复去取，结算时一定取最新", async () => {
-  const { as, fetches } = setup();
+test("汇率缓存：平时 12 小时内不重复去取，结算时超过 1 小时就重新取", async () => {
+  const { as, fetches, clock } = setup();
   const u = as("o-u");
   await u("setProfile", { name: "U" });
   await u("rates");
@@ -142,6 +144,7 @@ test("汇率缓存：12 小时内不重复去取，结算时一定取最新", as
   const { activity: act } = await u("get", { id: activity._id });
   const mid = act.members[0].id;
   await u("addExpense", { id: activity._id, title: "t", amountCents: 100, currency: "USD", payerId: mid, participantIds: [mid] });
+  clock.t += 2 * 60 * 60 * 1000; // 两小时后结算
   await u("settle", { id: activity._id });
   assert.equal(fetches(), 2);
 });

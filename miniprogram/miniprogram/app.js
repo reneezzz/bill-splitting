@@ -59,6 +59,9 @@ App({
       if (/FunctionName|function not found|-501000/i.test(msg)) {
         return { ok: false, error: "云函数还没部署，请在开发者工具里上传并部署 api" };
       }
+      if (/timed out|-504003|timeout/i.test(msg)) {
+        return { ok: false, error: "服务器响应太慢了，请再试一次" };
+      }
       if (/env|-501001|-404011/i.test(msg)) {
         return { ok: false, error: "云开发环境还没开通" };
       }
